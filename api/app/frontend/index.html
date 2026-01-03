@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lab Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">LP</div>
+      <div>
+        <div class="title">Lab Portal</div>
+        <div class="sub">Book a 4-hour lab slot and launch your environment</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="loginBtn" class="btn primary">Sign in with Google</button>
+      <button id="logoutBtn" class="btn" hidden>Logout</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Book a slot</h2>
+      <p class="muted">Pick a start time. The platform books <b>exactly 4 hours</b>.</p>
+
+      <div class="row">
+        <label for="start">Start</label>
+        <input id="start" type="datetime-local" />
+      </div>
+
+      <div class="row">
+        <button id="bookBtn" class="btn primary" disabled>Book 4 hours</button>
+        <span id="bookHint" class="muted small"></span>
+      </div>
+
+      <div class="divider"></div>
+
+      <h3>My bookings</h3>
+      <div id="bookings" class="list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Status</h2>
+      <div id="status" class="status muted">Not signed in.</div>
+
+      <div class="divider"></div>
+
+      <h3>Quick actions</h3>
+      <div class="row">
+        <button id="refreshBtn" class="btn" disabled>Refresh</button>
+      </div>
+
+      <p class="muted small">
+        Tip: during dev, your token is stored in localStorage.
+      </p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

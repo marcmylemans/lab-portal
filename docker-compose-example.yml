@@ -1,0 +1,104 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: labportal
+      POSTGRES_USER: labportal
+      POSTGRES_PASSWORD: labportal
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U labportal -d labportal"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://labportal:labportal@postgres:5432/labportal
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: "change-me-please"
+      JWT_ISSUER: "lab-portal"
+      # Where labctl repo is mounted in the container:
+      LABCTL_PATH: "/labctl"
+      # Optional: guacamole
+      GUAC_BASE_URL: "http://guacamole:8080/guacamole"
+      GUAC_ADMIN_USER: "guacadmin"
+      GUAC_ADMIN_PASS: "guacadmin"
+      GUAC_DATASOURCE: "postgresql"
+      GOOGLE_CLIENT_ID: ".apps.googleusercontent.com"
+      GOOGLE_CLIENT_SECRET: ""
+      GOOGLE_REDIRECT_URI: "http://localhost:8000/auth/google/callback"
+      OAUTHLIB_RELAX_TOKEN_SCOPE: "1"
+      DEV_BYPASS_MEMBERSHIP: 1
+
+
+    volumes:
+      - ./api:/app
+      - /path/to/labctl-proxmox:/labctl:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ./api
+    command: celery -A app.tasks.celery_app worker -l INFO
+    environment:
+      DATABASE_URL: postgresql+psycopg://labportal:labportal@postgres:5432/labportal
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: "change-me-please"
+      JWT_ISSUER: "lab-portal"
+      LABCTL_PATH: "/labctl"
+      GUAC_BASE_URL: "http://guacamole:8080/guacamole"
+      GUAC_ADMIN_USER: "guacadmin"
+      GUAC_ADMIN_PASS: "guacadmin"
+      GUAC_DATASOURCE: "postgresql"
+      GOOGLE_CLIENT_ID: ".apps.googleusercontent.com"
+      GOOGLE_CLIENT_SECRET: ""
+      GOOGLE_REDIRECT_URI: "http://localhost:8000/auth/google/callback"
+      OAUTHLIB_RELAX_TOKEN_SCOPE: "1"
+
+    volumes:
+      - ./api:/app
+      - ../labctl-proxmox:/labctl:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Optional (browser RDP)
+  guacd:
+    image: guacamole/guacd:1.6.0
+
+  guacamole:
+    image: guacamole/guacamole:1.6.0
+    environment:
+      GUACD_HOSTNAME: guacd
+      POSTGRES_HOSTNAME: postgres
+      POSTGRES_DATABASE: labportal
+      POSTGRES_USER: labportal
+      POSTGRES_PASSWORD: labportal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      guacd:
+        condition: service_started
+    ports:
+      - "8080:8080"
+
+volumes:
+  pg_data:
